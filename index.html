@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>a little question</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --black-2: #161616;
+    --pink: #ff8fc7;
+    --pink-soft: #ffc2e0;
+    --pink-deep: #ff4fa3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--black);
+    color: var(--pink-soft);
+    font-family: "DM Sans", -apple-system, system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  .card {
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+  .moon {
+    width: 44px; height: 44px;
+    margin: 0 auto 28px;
+    color: var(--pink);
+    animation: float 4s ease-in-out infinite;
+  }
+  h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(26px, 7.5vw, 32px);
+    line-height: 1.25;
+    color: var(--pink);
+    margin-bottom: 36px;
+    text-wrap: balance;
+  }
+  h1 em { font-weight: 600; color: var(--pink-deep); font-style: italic; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  button {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.35;
+    padding: 16px 20px;
+    border-radius: 999px;
+    border: 1.5px solid var(--pink);
+    background: transparent;
+    color: var(--pink);
+    cursor: pointer;
+    transition: background .2s, color .2s, transform .15s;
+  }
+  button:last-child { border-radius: 24px; }
+  button:active { transform: scale(.97); }
+  @media (hover: hover) {
+    button:hover { background: var(--pink); color: var(--black); }
+  }
+  button.chosen { background: var(--pink); color: var(--black); }
+  .options.done button:not(.chosen) { opacity: .25; pointer-events: none; }
+  .options.done button.chosen { pointer-events: none; }
+
+  .reply {
+    margin-top: 32px;
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--pink);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .6s ease .3s, transform .6s ease .3s;
+  }
+  .reply small {
+    display: block;
+    margin-top: 8px;
+    font-family: "DM Sans", system-ui, sans-serif;
+    font-style: normal;
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: lowercase;
+    color: var(--pink-soft);
+    opacity: .7;
+  }
+  .reply.show { opacity: 1; transform: none; }
+
+  .heart {
+    position: fixed;
+    z-index: 1;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .heart svg { display: block; width: 100%; height: 100%; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+    </svg>
+
+    <h1>would u like to watch <em>before midnight</em> with me, at midnight?</h1>
+
+    <div class="options" id="options">
+      <button>yes</button>
+      <button>yes absolutely</button>
+      <button>yes i'd be honored</button>
+      <button>i want to rest but i'd rather watch the movie with you cutie</button>
+    </div>
+
+    <p class="reply" id="reply">it's a date ♡<small>see you at 1:15</small></p>
+  </main>
+
+<script>
+  const HEART = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+  const PINKS = ['#ff8fc7', '#ffc2e0', '#ff4fa3', '#ffa8d4'];
+
+  const options = document.getElementById('options');
+  const reply = document.getElementById('reply');
+
+  options.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || options.classList.contains('done')) return;
+    btn.classList.add('chosen');
+    options.classList.add('done');
+    reply.classList.add('show');
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+
+    const r = btn.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 40);
+    rain(70);
+  });
+
+  function makeHeart(size) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.innerHTML = HEART;
+    h.style.width = h.style.height = size + 'px';
+    h.style.color = PINKS[Math.floor(Math.random() * PINKS.length)];
+    document.body.appendChild(h);
+    return h;
+  }
+
+  // hearts exploding out from the tapped button
+  function burst(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const size = 14 + Math.random() * 22;
+      const h = makeHeart(size);
+      h.style.left = (x - size / 2) + 'px';
+      h.style.top = (y - size / 2) + 'px';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 80 + Math.random() * 180;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 60;
+      const rot = (Math.random() - .5) * 90;
+      h.animate([
+        { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(${rot}deg)`, opacity: 1, offset: .6 },
+        { transform: `translate(${dx}px, ${dy + 120}px) scale(.8) rotate(${rot}deg)`, opacity: 0 }
+      ], { duration: 1400 + Math.random() * 600, easing: 'cubic-bezier(.2,.8,.3,1)' })
+        .onfinish = () => h.remove();
+    }
+  }
+
+  // hearts floating up from the bottom of the screen
+  function rain(n) {
+    const W = window.innerWidth, H = window.innerHeight;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => {
+        const size = 12 + Math.random() * 28;
+        const h = makeHeart(size);
+        h.style.left = (Math.random() * (W - size)) + 'px';
+        h.style.top = H + 'px';
+        const sway = (Math.random() - .5) * 120;
+        h.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 0 },
+          { opacity: .95, offset: .1 },
+          { transform: `translate(${sway / 2}px, ${-H * .5}px) rotate(${sway / 6}deg)`, offset: .5 },
+          { transform: `translate(${sway}px, ${-H - size * 2}px) rotate(${-sway / 6}deg)`, opacity: 0 }
+        ], { duration: 3500 + Math.random() * 2500, easing: 'ease-out' })
+          .onfinish = () => h.remove();
+      }, Math.random() * 2500);
+    }
+  }
+</script>
+</body>
+</html>
